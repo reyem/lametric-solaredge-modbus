@@ -66,9 +66,8 @@ green while charging, orange while discharging and white when idle.
 - The inverter may accept only one Modbus client at a time. Another client,
   such as Home Assistant, can block this service.
 - One inverter is supported, with up to two batteries.
-- Early version, so far tried only with an SE10K-RWS48BEN4, a SolarEdge
-  import/export meter and an LG 48V battery. Solar and battery charging values
-  have not been compared with the SolarEdge app yet.
+- Tested with an SE10K-RWS48BEN4, a SolarEdge import/export meter and an LG 48V
+  battery, where the values match the SolarEdge app. Other models may differ.
 - There is no login on the web page, so anyone on your network can change the
   frames. Modbus has no login either. Keep both inside your own network.
 
