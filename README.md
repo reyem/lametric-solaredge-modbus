@@ -20,13 +20,21 @@ Frames without the needed hardware are left out.
 
 1. Enable **Modbus TCP** on the inverter (Site Communication menu) and give the
    inverter a fixed IP address.
-2. Copy `.env.example` to `.env` and set `INVERTER_HOST` and `TZ`.
-3. Run `docker compose up -d --build`.
+2. Download `compose.yaml` and `.env.example` into a folder, rename
+   `.env.example` to `.env`, and set `INVERTER_HOST` and `TZ`.
+3. Run `docker compose up -d`. The image supports Intel/AMD and ARM (64-bit).
 4. Open `http://<docker-host>:8765/status` and check the values.
 5. On the LaMetric, install **My Data DIY** and set:
    - Communication: **HTTP Poll**
    - URL: `http://<docker-host>:8765/lametric.json`
    - Data format: **Predefined (LaMetric Format)**
+
+To update, run `docker compose up -d` again. It fetches the newest image and keeps
+your data.
+
+To build the image yourself, clone the repository, replace the `image` and
+`pull_policy` lines in `compose.yaml` with `build: .`, and run
+`docker compose up -d --build`.
 
 ## Choosing frames
 

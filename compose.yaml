@@ -1,6 +1,7 @@
 services:
   lametric-solaredge:
-    build: .
+    image: ghcr.io/reyem/lametric-solaredge-modbus:latest
+    pull_policy: always
     container_name: lametric-solaredge
     restart: unless-stopped
     env_file: .env
