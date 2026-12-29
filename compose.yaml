@@ -1,0 +1,13 @@
+services:
+  lametric-solaredge:
+    build: .
+    container_name: lametric-solaredge
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${HOST_PORT:-8765}:8765"
+    volumes:
+      - data:/data
+
+volumes:
+  data:

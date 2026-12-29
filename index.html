@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LaMetric SolarEdge</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.4 system-ui, sans-serif; max-width: 30rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.3rem; margin: 0; }
+  p { margin: .3rem 0 1rem; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: .5rem; padding: .5rem 0; border-top: 1px solid #8884; }
+  label { flex: 1; display: flex; align-items: center; gap: .6rem; min-height: 2.5rem; cursor: pointer; }
+  input { width: 1.2rem; height: 1.2rem; margin: 0; }
+  .show { display: flex; align-items: center; gap: .4rem; background: #000; color: #fff;
+          font: 600 .9rem ui-monospace, monospace; padding: .4rem .5rem; border-radius: .3rem; min-width: 6rem; white-space: nowrap; }
+  .off .show { opacity: .35; }
+  img { width: 24px; height: 24px; image-rendering: pixelated; }
+  button { width: 2.5rem; height: 2.5rem; font-size: 1rem; }
+  #message { min-height: 1.4em; }
+</style>
+<h1>LaMetric frames</h1>
+<p>Choose what to show, and in which order. Changes are saved right away.</p>
+<ul id="list"></ul>
+<p id="message" role="status"></p>
+<script>
+const list = document.getElementById("list"), message = document.getElementById("message");
+let items = [], saving = false;
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function draw() {
+  list.replaceChildren(...items.map((item, i) => {
+    const check = el("input", { type: "checkbox", checked: item.enabled, id: "show-" + item.name });
+    check.onchange = () => change(() => { item.enabled = check.checked; }, check.id);
+    const show = el("span", { className: "show" });
+    if (item.icon) show.append(el("img", { src: item.icon, alt: "" }));
+    show.append(item.text);
+    const move = (step, symbol, word) => {
+      const b = el("button", { type: "button", textContent: symbol, id: word + "-" + item.name,
+                               disabled: !items[i + step] });
+      b.setAttribute("aria-label", `Move ${item.label} ${word}`);
+      b.onclick = () => change(() => { items.splice(i, 1); items.splice(i + step, 0, item); }, b.id);
+      return b;
+    };
+    return el("li", { className: item.enabled ? "" : "off" },
+              el("label", {}, check, item.label), show, move(-1, "↑", "up"), move(1, "↓", "down"));
+  }));
+}
+
+async function load() {
+  if (saving) return;
+  try {
+    const response = await fetch("api/frames");
+    if (!response.ok) throw new Error("status " + response.status);
+    const fresh = await response.json();
+    if (saving) return;
+    const focus = document.activeElement.id;
+    items = fresh;
+    draw();
+    if (focus) document.getElementById(focus)?.focus();
+    if (message.dataset.kind === "load") message.textContent = "";
+  } catch {
+    message.dataset.kind = "load";
+    message.textContent = "Cannot reach the service.";
+  }
+}
+
+async function change(edit, focus) {
+  if (saving) return draw();
+  const before = items.map(item => ({ ...item }));
+  edit();
+  message.dataset.kind = "save";
+  if (!items.some(item => item.enabled)) {
+    items = before;
+    message.textContent = "Keep at least one frame.";
+    draw();
+    document.getElementById(focus)?.focus();
+    return;
+  }
+  saving = true;
+  draw();
+  document.getElementById(focus)?.focus();
+  try {
+    const response = await fetch("api/frames", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(items.filter(item => item.enabled).map(item => item.name)),
+    });
+    if (!response.ok) throw new Error((await response.json()).error);
+    message.textContent = "Saved. The LaMetric shows it at its next update.";
+  } catch (e) {
+    items = before;
+    draw();
+    message.textContent = "Not saved: " + e.message;
+  }
+  saving = false;
+}
+
+load();
+setInterval(load, 10000);
+</script>
+</html>
